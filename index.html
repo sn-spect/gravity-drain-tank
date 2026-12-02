@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gravity Drain Tank Level Control Simulator</title>
+<meta name="description" content="Interactive gravity-drain tank level control simulator with PID control, linearized vs nonlinear response and synchronized charts.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head><body data-tab="app">
+<nav class="site-nav" aria-label="Sections"><span class="brand">Gravity Drain Tank Lab</span><a href="#app" data-tab="app">Simulator</a><a href="#theory" data-tab="theory">Theory</a><a href="#source" data-tab="source">Source</a><a href="#tests" data-tab="tests">Tests</a><a href="#about" data-tab="about">About and AI process</a></nav>
+<section class="tab on" id="tab-app"><div class="wrap" id="app">
+<header class="top">
+  <div>
+    <h1>Gravity Drain Tank Level Control Simulator</h1>
+    <p>A level controller (LC) moves the inlet valve. The tank drains by gravity: F<sub>out</sub> = C<sub>v</sub>√h.</p>
+  </div>
+  <div class="top-actions">
+    <label class="switch"><input type="checkbox" id="predictOn"> Predict before running</label>
+    <label class="switch"><input type="checkbox" id="classroom"> Classroom mode</label>
+  </div>
+</header>
+
+<nav class="presets" id="presets" aria-label="Scenarios"></nav>
+
+<div class="layout">
+  <aside class="tankcol">
+    <div class="card">
+      <h2>Tank</h2>
+      <svg id="tank" class="tank-svg" viewBox="0 0 340 410" role="img" aria-label="Animated tank with inlet valve, level transmitter and controller">
+        <defs>
+          <clipPath id="tclip"><rect x="122" y="74" width="116" height="306"/></clipPath>
+        </defs>
+        <!-- signal lines (instrument) -->
+        <g fill="none" stroke="var(--pipe-ink)" stroke-width="1.6" stroke-dasharray="5 4">
+          <path class="fbpath" d="M56 276 V130 H44"/>
+          <path d="M30 116 V80 H66"/>
+        </g>
+        <path d="M71 290 H120" stroke="var(--pipe-ink)" stroke-width="1.6" fill="none"/>
+        <!-- inlet pipe -->
+        <path d="M14 44 H180 V74" fill="none" stroke="var(--pipe)" stroke-width="12" stroke-linejoin="round"/>
+        <path id="inflow" d="M14 44 H180 V74" fill="none" stroke="var(--pipe-flow)" stroke-width="4" stroke-dasharray="10 8" stroke-linejoin="round"/>
+        <line id="stream" x1="180" y1="74" x2="180" y2="300" stroke="var(--pipe-flow)" stroke-width="4" stroke-dasharray="8 6"/>
+        <!-- valve -->
+        <g>
+          <path d="M66 32 L80 44 L66 56 Z M94 32 L80 44 L94 56 Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+          <line id="disc" x1="80" y1="33" x2="80" y2="55" stroke="var(--c-valve)" stroke-width="5" stroke-linecap="round"/>
+          <line x1="80" y1="56" x2="80" y2="70" stroke="var(--ink)" stroke-width="2"/>
+          <rect x="66" y="70" width="28" height="16" rx="3" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+          <text x="76" y="22" font-size="11" font-weight="600" text-anchor="middle" id="valveTxt">u 0%</text>
+        </g>
+        <text x="116" y="30" font-size="11" id="finTxt">Fin</text>
+        <!-- LC and LT bubbles -->
+        <circle cx="30" cy="130" r="14" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+        <text x="30" y="134" font-size="11" font-weight="600" text-anchor="middle">LC</text>
+        <text x="30" y="160" font-size="11" text-anchor="middle" id="spTag">SP</text>
+        <circle cx="56" cy="290" r="14" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+        <text x="56" y="294" font-size="11" font-weight="600" text-anchor="middle">LT</text>
+        <text x="22" y="190" font-size="10" class="t-small" id="modeTag"></text>
+        <!-- tank -->
+        <rect x="122" y="74" width="116" height="306" fill="var(--tank)"/>
+        <g clip-path="url(#tclip)">
+          <g id="waterG" transform="translate(0,230)">
+            <g><path class="wave" id="wavePath" fill="var(--water)" opacity=".92"/></g>
+            <rect id="waterRect" x="110" y="6" width="140" height="400" fill="var(--water)" opacity=".92"/>
+          </g>
+        </g>
+        <g id="ticks"></g>
+        <path d="M122 70 V380 H238 V70" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round" id="tankWall"/>
+        <!-- alarm band -->
+        <g stroke="var(--c-alarm)" stroke-width="1.4" stroke-dasharray="3 4">
+          <line x1="122" x2="238" y1="110" y2="110"/><line x1="122" x2="238" y1="350" y2="350"/>
+        </g>
+        <text x="236" y="107" font-size="9" text-anchor="end" fill="var(--c-alarm)" style="fill:var(--c-alarm)">HI 90</text>
+        <text x="236" y="347" font-size="9" text-anchor="end" style="fill:var(--c-alarm)">LO 10</text>
+        <!-- setpoint -->
+        <g id="spG">
+          <line x1="116" x2="246" y1="0" y2="0" stroke="var(--c-sp)" stroke-width="2.2" stroke-dasharray="6 4"/>
+          <polygon points="246,0 258,-6 258,6" fill="var(--c-sp)"/>
+          <text x="262" y="4" font-size="12" font-weight="600" id="spLbl" style="fill:var(--ink)">SP</text>
+        </g>
+        <text id="pvLbl" x="180" y="200" font-size="14" font-weight="600" text-anchor="middle" style="fill:#fff">PV</text>
+        <text id="stateLbl" x="180" y="64" font-size="12" font-weight="700" text-anchor="middle" style="fill:var(--bad)"></text>
+        <!-- outlet -->
+        <path d="M238 370 H336" fill="none" stroke="var(--pipe)" stroke-width="12"/>
+        <path id="outflow" d="M238 370 H336" fill="none" stroke="var(--pipe-flow)" stroke-width="4" stroke-dasharray="10 8"/>
+        <text x="244" y="397" font-size="11" id="foutTxt">Fout</text>
+      </svg>
+      <div class="badges" id="badges" aria-live="polite"></div>
+      <div class="readouts" id="readouts"></div>
+      <div class="mb" id="mb"></div>
+    </div>
+    <div class="card" id="pidCard">
+      <h2>Controller output <span class="tip"><button type="button" aria-label="About the P, I and D terms">?</button><span class="box"><b>P</b> responds to the present error. <b>I</b> responds to accumulated error. <b>D</b> responds to the rate of change of PV (derivative on measurement). Bias is the valve position that held the starting level.</span></span></h2>
+      <div class="pid" id="pid"></div>
+    </div>
+    <div class="card op" id="opCard"></div>
+  </aside>
+
+  <section class="chartcol">
+    <div class="card playbar" id="playbar">
+      <button class="btn primary" id="btnPlay" type="button">▶ Play</button>
+      <button class="btn" id="btnReplay" type="button">↻ Replay</button>
+      <div class="scrub"><input type="range" id="scrub" min="0" max="1000" value="1000" aria-label="Playback position"></div>
+      <span class="timeread" id="timeRead">0 / 600 s</span>
+      <div class="spd"><label for="speed">Speed</label><input type="range" id="speed" min="0.5" max="8" step="0.5" value="1"><span class="timeread" id="speedRead">1×</span></div>
+    </div>
+
+    <div id="predictBox" hidden></div>
+
+    <div class="card">
+      <div class="status" id="status"></div>
+      <div class="chartbox" id="cw1"><canvas id="c1" aria-label="Level response chart"></canvas></div>
+      <div class="legend" id="leg1"></div>
+      <div class="chartbox" id="cw2"><canvas id="c2" aria-label="Flows and valve chart"></canvas></div>
+      <div class="legend" id="leg2"></div>
+      <div class="hover" id="hoverStrip" aria-live="off"></div>
+    </div>
+  </section>
+</div>
+
+<section class="controls" id="controls"></section>
+
+<div class="two">
+  <div class="card notice">
+    <h2>What to notice</h2>
+    <p class="cap" id="caption"></p>
+    <ul class="diag" id="diag"></ul>
+  </div>
+  <div class="card">
+    <h2>Run comparison</h2>
+    <div class="cmpbtns">
+      <button class="btn small" type="button" id="pinA">Pin this run as Run A</button>
+      <button class="btn small" type="button" id="clearA">Clear Run A</button>
+    </div>
+    <div class="tablewrap" id="metrics"></div>
+  </div>
+</div>
+
+<details class="card adv">
+  <summary>Equations used</summary>
+  <div class="eq" id="eqs"></div>
+</details>
+<details class="card adv">
+  <summary>Data table (every 10 s)</summary>
+  <div class="tablewrap" id="dataTable"></div>
+</details>
+
+<p class="foot">Integration: fixed-step RK4, dt = 0.05 s, results sampled every 0.5 s. Level is clamped between empty and the 100 cm tank top. Anti-windup is conditional integration. Derivative acts on the measurement by default.</p>
+</div>
+</section>
+<section class="tab" id="tab-theory"><article class="prose">
+<h1>Theory</h1>
+<p>Every equation the simulator uses, in the order the code uses them. Level <i>h</i> is in cm, flows in L/min, tank area <i>A</i> in cm², time in s. The engine converts to SI internally and back at one boundary.</p>
+<h2>1. Mass balance</h2>
+<p>For a constant-density liquid in a cylindrical tank, accumulation equals in minus out:</p>
+<div class="eqn">A · dh/dt = F_in − F_out</div>
+<p>The inlet is the valve flow plus an additive disturbance (extra feed, or a diversion if negative). Total inlet flow cannot go below zero:</p>
+<div class="eqn">F_in = F_max · u/100 + F_d</div>
+<h2>2. Gravity drain</h2>
+<p>Torricelli: the outflow grows with the square root of the head, so it is nonlinear and self-regulating. A higher level drains faster, which pushes the level back down.</p>
+<div class="eqn">F_out = C_v · √h</div>
+<p>At steady state F_in = F_out, so <b>h_s = (F_in / C_v)²</b>. To hold a setpoint the valve must sit at</p>
+<div class="eqn">u_hold = 100 · (C_v·√SP − F_d) / F_max</div>
+<p>If this falls outside 0–100 % the setpoint is unreachable: feedback cannot beat the actuator limits, and the app says so.</p>
+<h2>3. Linearization</h2>
+<p>Let Δh = h − h_s and ΔF = F_in − F_s around the operating point. Expanding √h to first order:</p>
+<div class="eqn">A · dΔh/dt = ΔF_in − (C_v / (2√h_s)) · Δh
+G(s) = K / (τs + 1)
+τ = 2A√h_s / C_v        K = 2√h_s / C_v   (level change per unit inlet flow)</div>
+<p>Both τ and K grow with √h_s, so the tank responds more slowly, and with more level change per unit flow, at higher operating levels. The linear model is fixed at the <i>initial</i> operating point. When the setpoint moves far from it, the nonlinear and linear responses separate; the error grows roughly with the square of the step.</p>
+<h2>4. Controller</h2>
+<div class="eqn">e = SP − PV
+u = bias + Kc·e + (Kc/τI)·∫e dt − Kc·τD·dPV/dt</div>
+<ul><li><b>Bias</b> is set to the initial hold position, so P-only offset is measured against a meaningful reference.</li>
+<li><b>Derivative on measurement</b> (default) avoids the derivative kick when the setpoint steps. A toggle switches to derivative on error.</li>
+<li><b>Anti-windup</b> is conditional integration: the integral is frozen while the output is saturated and the error would push it further out. The app shows a badge when this happens.</li>
+<li>Output is clamped to 0–100 %.</li></ul>
+<h2>5. Integrating variant</h2>
+<p>With a constant outflow F_out = F_s there is no self-regulation: A·dh/dt = F_in − F_s, so the level ramps until the tank empties or overflows. The level is clamped at 0 and at the tank height.</p>
+<h2>6. Numerics</h2>
+<p>The whole run is pre-computed with fixed-step RK4 (dt = 0.05 s, samples recorded every 0.5 s), then replayed. Replay is therefore exact and scrubbable, and the tank, charts and readouts all read the same index into the same arrays. The inlet flow is held constant over each step.</p>
+<h2>7. What was checked</h2>
+<p>Eleven self-checks run against analytical results and limiting cases: steady state, RK4 order, mass-balance closure, linearization error, P-only offset against a bisection solve, zero offset with PI/PID, anti-windup recovery, no derivative kick, deterministic replay, the integrating ramp, and the unreachable setpoint. See the Tests tab.</p>
+<p class="next"><a href="#source">Next: Source →</a></p>
+</article></section>
+<section class="tab" id="tab-source"><article class="prose">
+<h1>Source</h1>
+<p>The engine is a pure module with no DOM code. This page loads the actual files, so what you read is what runs. If you opened the site from a local file instead of a web server, the browser blocks this; use the repository files directly.</p>
+<h2>engine.js</h2><pre class="code" id="src-engine">Loading…</pre>
+<h2>app.js (interface and playback)</h2><details><summary>Show app.js</summary><pre class="code" id="src-app">Loading…</pre></details>
+<p class="next"><a href="#tests">Next: Tests →</a></p>
+</article></section>
+<section class="tab" id="tab-tests"><article class="prose">
+<h1>Tests</h1>
+<h2>Node, run when the site was built</h2>
+<p>Command: <code>node tests/test_engine.js</code>. This output is static; it does not re-run.</p>
+<pre class="out">PASS Steady state: Fin = Fout, and h = (Fin/Cv)²
+     held 50 cm to 0.0e+0 cm; after a +10% valve step h = 68.411 cm vs (Fin/Cv)² = 68.411 cm
+PASS RK4 is fourth order: halving dt cuts error about 16×
+     error ratios 17.8 and 16.9 (errors 3.9e-5, 2.2e-6, 1.3e-7 cm)
+PASS Mass balance closes: ∫(Fin − Fout)dt = A·Δh
+     inflow minus outflow = 2.0005 L, A·Δh = 2.0000 L (relative gap 2.7e-4)
+PASS Linearized model matches for small steps; error grows ~ step²
+     max error for +1%, +2%, +8% valve step: 0.014, 0.058, 0.92 cm (2× step gives 4.00× error)
+PASS P-only leaves the offset predicted by the steady-state balance
+     simulated final level 62.857 cm, bisection solution 62.857 cm, offset 7.14 cm (valve 66.1%)
+PASS PI and PID drive the offset to zero when the valve is not saturated
+     final error after a setpoint step and a +3 L/min disturbance: PI 0.0000 cm, PID 0.0000 cm
+PASS Anti-windup recovers faster from saturation
+     overshoot 2.9% with vs 14.3% without; IAE 3002 vs 5099 cm·s
+PASS No derivative kick on a setpoint step (derivative on measurement)
+     D term at the step: 0.000% on measurement vs 16000% on error
+PASS Replay is deterministic: identical inputs give identical arrays
+     1201 samples compared, all equal
+PASS Constant-outflow tank ramps at (Fin − Fout)/A
+     level at t = 120 s: 70.000 cm, expected 70.000 cm
+PASS Unreachable setpoint is flagged and the valve saturates
+     predicted valve -7.0% (flagged), valve ends at 0.01%, final level 16.01 cm vs (4/1)² = 16 cm with the valve shut
+
+11 / 11 checks passed
+</pre>
+<h2>Browser, run now</h2>
+<p>The same checks, run by your browser on this page's engine.</p>
+<details class="card adv" id="checkDetails" open>
+  <summary>Self-checks <span id="checkBadge" class="mono"></span></summary>
+  <p class="foot" style="margin-bottom:8px">The engine is checked against analytical solutions and limiting cases. It contains no drawing code, so the tank, charts and readouts only display its arrays.</p>
+  <button class="btn small" type="button" id="runChecks">Run self-checks</button>
+  <ul class="checks" id="checkList" style="margin-top:10px"></ul>
+</details>
+<p class="next"><a href="#about">Next: About and AI process →</a></p>
+</article></section>
+<section class="tab" id="tab-about"><article class="prose">
+<h1>About this project</h1>
+<p>An interactive simulator for a gravity-drain tank under feedback level control, built for classroom demonstration. The page, engine, tests and text were generated with an AI model from prompts written by the student, and the plan was reviewed by a second AI model. The student chose the scope and is responsible for checking the content.</p>
+<div class="note"><b>To fill in before publishing:</b> your name, course number and presentation link, marked <span class="mono">[ … ]</span> below.</div>
+<h2>Course connection</h2>
+<p>[Course name and number]. Topics used: mass balances, nonlinear process models, linearization and time constants, first-order response, PID control, windup.</p>
+<h2>Presentation video</h2>
+<p>[Link to your video]</p>
+<h2>How it was made</h2>
+<ol>
+<li>Claude was asked to plan the simulator as an expert chemical engineering professor and front-end developer, with a live tank graphic, replay and two synchronized charts.</li>
+<li>ChatGPT was used as an independent reviewer of that plan.</li>
+<li>Claude was shown the critique and asked to justify what to accept and reject. ChatGPT reviewed that reply, and the scope was fixed.</li>
+<li>Claude built the engine first, tested it in Node, wrapped it in the interface, and re-ran the same checks in the browser.</li>
+<li>Claude then turned the single page into this multi-tab site.</li>
+</ol>
+<h2>Accept and reject decisions</h2>
+<table><tr><th>Decision</th><th>Items</th></tr>
+<tr><td>Accepted</td><td>Additive disturbance F_in = F_valve + F_d; linearized vs nonlinear overlay; operating-point box with K defined; live mass balance; P/I/D breakdown with derivative on measurement; visible anti-windup; true open-loop mode; self-regulating vs integrating toggle; IAE, ISE, ITAE; Run A/B metrics table; optional predict mode; parameter tooltips; SI internally with cm and L/min displayed; engine independent of UI.</td></tr>
+<tr><td>Accepted with changes</td><td>Equilibrium finder (reworded to the valve position needed to hold SP, including F_d, with an unreachable-setpoint warning); learning-progression presets (trimmed to ten in four tiers); instructor/student/debug modes (collapsed to one Classroom toggle); “why” explanations (limited to measurable diagnostics); P-only bias (added so offset has a reference); linearization in deviation variables around a fixed operating point.</td></tr>
+<tr><td>Rejected or deferred</td><td>Unit switcher; numerical convergence demo; valve deadband, equal-percentage characteristic, valve lag, sensor noise, transport delay and derivative filter UI; a debug mode showing RK4 internals; extra metrics such as max dh/dt.</td></tr></table>
+<h2>What was and was not verified</h2>
+<p><b>Verified by tests:</b> the eleven engine checks listed on the Tests tab, in Node and in the browser.</p>
+<p><b>Not verified:</b> the model has not been compared with measurements from a real tank or a textbook worked example. Parameters are illustrative. Dead time, valve dynamics and sensor noise are not modeled.</p>
+<h2>Attribution</h2>
+<ul><li>[Your name]: project idea, scope decisions, prompts, review of the AI output, the accept/reject decisions.</li>
+<li>Claude (Anthropic): the plan, the engine, tests, interface and text.</li>
+<li>ChatGPT (OpenAI): independent critique of the plan.</li>
+<li>Chart.js 4.4.1 (MIT) draws the charts and is included in <code>vendor/</code>. Fonts load from Google Fonts, with system fallbacks.</li></ul>
+</article></section>
+<script src="vendor/chart.umd.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script>
+(function(){
+  var ids=['app','theory','source','tests','about'], loaded=false;
+  function show(){
+    var id=(location.hash||'#app').slice(1); if(ids.indexOf(id)<0) id='app';
+    document.body.dataset.tab=id;
+    ids.forEach(function(t){
+      document.getElementById('tab-'+t).classList.toggle('on',t===id);
+      var a=document.querySelector('.site-nav a[data-tab="'+t+'"]');
+      if(t===id) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    });
+    window.scrollTo(0,0);
+    if(id==='app') window.dispatchEvent(new Event('resize'));
+    if(id==='source'&&!loaded){ loaded=true;
+      [['engine.js','src-engine'],['app.js','src-app']].forEach(function(p){
+        fetch(p[0]).then(function(r){return r.text();}).then(function(t){document.getElementById(p[1]).textContent=t;})
+        .catch(function(){document.getElementById(p[1]).textContent='Could not load '+p[0]+' (open the site over http, not from a local file).';});
+      });
+    }
+  }
+  window.addEventListener('hashchange',show); show();
+})();
+</script>
+</body></html>
