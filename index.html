@@ -258,8 +258,8 @@ PASS Unreachable setpoint is flagged and the valve saturates
 <li>ChatGPT (OpenAI): independent critique of the plan.</li>
 <li>Chart.js 4.4.1 (MIT) draws the charts and is included in <code>vendor/</code>. Fonts load from Google Fonts, with system fallbacks.</li></ul>
 </article></section>
-<script src="vendor/chart.umd.js"></script>
-<script src="engine.js"></script>
+<script src="chart.umd.js"></script>
+<script>window.Chart||document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"><\/script>')</script><script src="engine.js"></script>
 <script src="app.js"></script>
 <script>
 (function(){
