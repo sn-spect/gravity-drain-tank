@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surge Tank Level Control Trainer: Water Treatment Plant</title>
+<style>
+:root{--bg:#f1f5f9;--panel:#fff;--ink:#14212b;--mut:#5b6b78;--line:#d5dee6;--acc:#0b6fa4;--accink:#fff;--water:#3d9bd6;--sp:#1f9d55;--bad:#c0392b;--warn:#b7791f;--ok:#1f7a45;--ctl:#e07b00;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root{--bg:#0e151b;--panel:#17212a;--ink:#e6edf3;--mut:#9fb0be;--line:#2c3b47;--acc:#4db3ee;--accink:#06202f;--water:#2b7db3;--sp:#4cd48a;--bad:#ff7b6b;--warn:#f0b04a;--ok:#4cd48a;--ctl:#ffa233}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+nav{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:2px;align-items:center;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+nav b{margin-right:10px}nav a{padding:5px 11px;border-radius:999px;color:var(--ink);text-decoration:none;font-size:.9rem}nav a[aria-current]{background:var(--acc);color:var(--accink)}
+main{max-width:1320px;margin:0 auto;padding:16px 14px 60px}section{display:none}section.on{display:block}
+h1{font-size:1.55rem;margin:.2em 0}h2{font-size:1.15rem;margin:1.2em 0 .4em}h3{font-size:1rem;margin:.2em 0 .4em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.grid .card{margin:0}
+.mut{color:var(--mut)}button,select{font:inherit;color:var(--ink)}button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px}
+button.p{background:var(--acc);color:var(--accink);border-color:var(--acc)}button:hover{filter:brightness(1.08)}button[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+select{padding:5px 8px;background:var(--bg);border:1px solid var(--line);border-radius:6px;width:100%}
+.two{display:grid;grid-template-columns:350px 1fr;gap:12px;align-items:start}@media(max-width:980px){.two{grid-template-columns:1fr}}
+.two>div>.card:first-child{margin-top:0}.lay{display:grid;grid-template-columns:230px 1fr;gap:12px}@media(max-width:700px){.lay{grid-template-columns:1fr}}
+.fld{display:block;margin:9px 0;font-weight:600;font-size:.9rem}.fld span{color:var(--mut);font-weight:400}.fld small{display:block;color:var(--mut);font-weight:400;font-size:.78rem}
+input[type=number]{width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}input[type=range]{width:100%}
+.row{display:flex;gap:6px;flex-wrap:wrap}.step{display:inline-block;background:var(--acc);color:var(--accink);border-radius:999px;width:22px;height:22px;text-align:center;font-size:.8rem;line-height:22px;margin-right:6px}
+.banner{border-left:5px solid var(--acc)}svg text{font:11px system-ui;fill:var(--ink)}canvas{width:100%;height:230px;display:block}
+.ro{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.ro div{background:var(--bg);border-radius:8px;padding:4px 9px;font-size:.8rem;color:var(--mut)}.ro b{display:block;color:var(--ink);font:600 .98rem var(--mono)}
+.msg{padding:8px 12px;border-left:4px solid var(--line);border-radius:6px;background:var(--bg);margin:6px 0}.msg.bad{border-color:var(--bad)}.msg.warn{border-color:var(--warn)}.msg.ok{border-color:var(--ok)}
+dt{font-weight:700;margin-top:8px}dd{margin:0;color:var(--mut)}code,.eq,pre{font-family:var(--mono)}.eq{background:var(--bg);padding:8px 12px;border-radius:8px;display:block;margin:6px 0;overflow-x:auto;white-space:pre}
+pre{background:var(--bg);padding:10px;border-radius:8px;overflow:auto;font-size:.76rem;max-height:520px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--mut);margin:4px 0 6px}.legend i{display:inline-block;width:18px;border-top:3px solid;vertical-align:middle;margin-right:4px}
+table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--bg)}.tw{overflow-x:auto}
+ul.ck{list-style:none;padding:0}ul.ck li{padding:6px 10px;border-left:4px solid var(--ok);background:var(--bg);margin:5px 0;border-radius:6px}ul.ck li.f{border-color:var(--bad)}ul.ck small{display:block;color:var(--mut)}
+
+:root{--glow:#d3e9f8;--tankbg:#e9f1f7;--pipe:#b3c0cb;--pipeink:#7d8d9a}
+@media(prefers-color-scheme:dark){:root{--glow:#1a3a53;--tankbg:#0b131a;--pipe:#3b4b58;--pipeink:#7f93a3}}
+.stage{background:radial-gradient(ellipse 62% 58% at 50% 40%,var(--glow) 0,transparent 72%),var(--panel);padding-bottom:10px}
+.stage svg#tank{display:block;width:100%;max-width:760px;margin:0 auto;height:auto}
+.stage .ro{grid-template-columns:repeat(auto-fit,minmax(105px,1fr))}.stage .pb{margin-top:10px;align-items:center}
+.bds{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:28px;margin-top:2px}
+.bd{padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid var(--line);color:var(--mut);background:var(--panel)}
+.bd.bad{color:var(--bad);border-color:var(--bad)}.bd.warn{color:var(--warn);border-color:var(--warn)}.bd.ok{color:var(--ok);border-color:var(--ok)}
+.mini{width:100%;height:auto;background:var(--bg);border-radius:8px;margin-bottom:8px;display:block}
+.mini .o{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}.mini .wt{fill:var(--water);opacity:.85}
+.mini .pp{fill:none;stroke:var(--pipe);stroke-width:7}.mini .fw{fill:none;stroke:var(--water);stroke-width:2.5;stroke-dasharray:5 4;animation:fl .7s linear infinite}
+.mini .dr{fill:var(--water)}.mini text{font:8px system-ui;fill:var(--mut)}
+.mini .fall,.mini .sink,.mini .puff,.mini .spin,.mini .stir{transform-box:fill-box;transform-origin:center}
+@keyframes fl{to{stroke-dashoffset:-18}}
+@keyframes fall{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(28px);opacity:0}}
+@keyframes sink{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(34px);opacity:.2}}
+@keyframes rise{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes surge{0%,100%{transform:translateY(7px)}50%{transform:translateY(-9px)}}
+@keyframes drain{0%{transform:translateY(0)}78%{transform:translateY(46px)}100%{transform:translateY(0)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes puff{0%{transform:translateY(0) scale(.6);opacity:.7}100%{transform:translateY(-20px) scale(1.4);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes stir{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.15)}}
+@keyframes pulse{0%,100%{opacity:.2}50%{opacity:1}}
+.mini .rise{animation:rise 6s ease-in-out infinite}.mini .surge{animation:surge 5s ease-in-out infinite}.mini .drain{animation:drain 9s ease-in-out infinite}
+.mini .bob{animation:bob 2.5s ease-in-out infinite}.mini .fall{animation:fall 1.5s linear infinite}.mini .sink{animation:sink 4s linear infinite}
+.mini .puff{animation:puff 2.4s ease-out infinite}.mini .spin{animation:spin 1.2s linear infinite}.mini .stir{animation:stir 1.4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.mini *{animation:none!important}}
+</style></head><body>
+<nav><b>Surge Tank Trainer</b><a href="#sim">Simulator</a><a href="#design">Design tools</a><a href="#fault">When things go wrong</a><a href="#uses">Real-world uses</a><a href="#theory">Theory</a><a href="#source">Source</a><a href="#tests">Tests</a><a href="#about">About</a></nav>
+<main>
+
+<section id="sim">
+<h1>Surge tank level control simulator</h1>
+<div class="card banner"><b>Quick start:</b> <span class="step">1</span>type in your own tank on the left, or leave the example plant &nbsp;<span class="step">2</span>pick something to go wrong &nbsp;<span class="step">3</span>choose a controller and hit <b>Play</b>. The notes under the charts tell you what happened in plain terms. If this is new to you, run the five exercises first. They use the example plant. Terms are explained on the <a href="#theory">Theory</a> tab.</div>
+<div class="card"><h3>Guided exercises <span class="mut" style="font-weight:400">(example plant: filtered-water surge tank, 12 m² × 4 m, gravity outlet)</span></h3><div class="row" id="ex"></div><div id="exinfo" class="mut" style="margin-top:8px"></div></div>
+<div class="two">
+<div>
+<div class="card"><h3><span class="step">1</span>Your plant</h3><p class="mut" style="margin:0">Type in your own numbers. Everything updates immediately.</p><div id="flds"></div><button id="rstp">Reset to example plant</button></div>
+<div class="card"><h3><span class="step">2</span>What happens</h3>
+<label class="fld">Event<select id="ev"><option value="none">Nothing (quiet day)</option><option value="backwash">Extra inflow joins (backwash return / recycle)</option><option value="spstep">Operator raises the setpoint</option><option value="stuck">Valve sticks, then extra inflow joins</option><option value="blocked">Outlet partly blocked</option><option value="sensor">Transmitter drifts high</option></select></label>
+<label class="fld" id="eszw"><span id="eszl"></span><input type="number" id="esz" step="any" min="0"></label></div>
+<div class="card"><h3><span class="step">3</span>Controller</h3>
+<div class="row" id="mode"></div><small class="mut">Manual: valve frozen. P: reacts to error. PI: also removes leftover error.</small>
+<label class="fld">Setpoint <span id="spv"></span><input type="range" id="sp" step=".05"></label>
+<label class="fld">Gain Kc <span id="kcv"></span><input type="range" id="kc" min="1" max="300" step="1"><small>Valve % per metre of error. Higher is faster, but can oscillate.</small></label>
+<label class="fld">Integral time Ti <span id="tiv"></span><input type="range" id="ti" min="20" max="3000" step="10"><small>Seconds. Lower is more aggressive. See the Design tools tab for suggested values.</small></label></div>
+<div class="card"><h3>Plant check</h3><div id="chk"></div></div>
+</div>
+<div>
+<div class="card stage"><svg id="tank" viewBox="0 0 600 410" role="img" aria-label="Animated surge tank with inlet valve, level transmitter and gravity outlet">
+<defs><clipPath id="tclip"><rect x="215" y="100" width="170" height="270"/></clipPath>
+<linearGradient id="wgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--water)" stop-opacity=".78"/><stop offset="1" stop-color="var(--water)"/></linearGradient></defs>
+<ellipse cx="300" cy="384" rx="175" ry="9" fill="#000" opacity=".13"/>
+<g fill="none" stroke="var(--pipeink)" stroke-width="1.6" stroke-dasharray="5 4"><path id="fb1" d="M130 284 V190 H76"/><path id="fb2" d="M60 174 V32 H104"/></g>
+<path d="M146 300 H215" stroke="var(--pipeink)" stroke-width="1.6" fill="none"/>
+<path d="M20 60 H300 V98" fill="none" stroke="var(--pipe)" stroke-width="12" stroke-linejoin="round"/>
+<path id="inf" d="M20 60 H300 V98" fill="none" stroke="var(--water)" stroke-width="4" stroke-dasharray="10 8" stroke-linejoin="round"/>
+<path d="M104 48 L120 60 L104 72 Z M136 48 L120 60 L136 72 Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+<line id="disc" x1="120" y1="49" x2="120" y2="71" stroke="var(--ctl)" stroke-width="5" stroke-linecap="round"/>
+<line x1="120" y1="48" x2="120" y2="40" stroke="var(--ink)" stroke-width="2"/><rect x="104" y="24" width="32" height="16" rx="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+<text id="vtxt" x="120" y="16" text-anchor="middle" style="font-weight:700"></text><text x="20" y="84">Inlet valve</text><text id="fint" x="312" y="92"></text>
+<circle cx="60" cy="190" r="16" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="60" y="194" text-anchor="middle" style="font-weight:700">LC</text><text x="60" y="222" text-anchor="middle" style="font-size:10px">controller</text>
+<circle cx="130" cy="300" r="16" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="130" y="304" text-anchor="middle" style="font-weight:700">LT</text><text x="130" y="332" text-anchor="middle" style="font-size:10px">level sensor</text>
+<rect x="215" y="100" width="170" height="270" fill="var(--tankbg)"/>
+<g clip-path="url(#tclip)"><g id="wg"><path id="wv2" fill="var(--water)" opacity=".45"/><path id="wv1" fill="url(#wgr)"/><rect id="wr" x="215" y="2" width="170" height="300" fill="url(#wgr)"/></g><g id="bub"></g></g>
+<line id="st" x1="300" x2="300" y1="98" y2="200" stroke="var(--water)" stroke-dasharray="7 6" stroke-linecap="round"/>
+<ellipse id="rp1" cx="300" rx="0" ry="0" fill="none" stroke="#fff" stroke-width="1.5"/><ellipse id="rp2" cx="300" rx="0" ry="0" fill="none" stroke="#fff" stroke-width="1.5"/>
+<g id="ticks"></g>
+<line id="hiL" x1="215" x2="385" stroke="var(--bad)" stroke-dasharray="4 3"/><text id="hiT" x="381" text-anchor="end" style="fill:var(--bad);font-size:10px"></text>
+<line id="loL" x1="215" x2="385" stroke="var(--bad)" stroke-dasharray="4 3"/><text id="loT" x="381" text-anchor="end" style="fill:var(--bad);font-size:10px"></text>
+<line id="spL" x1="205" x2="395" stroke="var(--sp)" stroke-width="2.5" stroke-dasharray="7 4"/><path id="spA" d="M395 0 l10 -6 v12 z" fill="var(--sp)"/><text id="spT" x="410" style="fill:var(--sp);font-weight:700;font-size:12px"></text>
+<g id="pvm"><path d="M228 0 l10 -5 v10 z" fill="var(--ctl)"/><text x="241" y="4" style="fill:var(--ctl);font-size:10px;font-weight:700">PV</text></g>
+<text id="lvl" x="300" text-anchor="middle" style="fill:#fff;stroke:rgba(0,40,70,.55);stroke-width:3px;paint-order:stroke;font-size:19px;font-weight:700"></text>
+<text id="ovf" x="300" y="124" text-anchor="middle" style="fill:var(--bad);font-weight:800;font-size:15px"></text>
+<path id="wall" d="M215 94 V370 H385 V94" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+<path d="M385 350 H590" fill="none" stroke="var(--pipe)" stroke-width="12"/><path id="outf" d="M385 350 H590" fill="none" stroke="var(--water)" stroke-width="4" stroke-dasharray="10 8"/>
+<text id="fout" x="400" y="332"></text><text x="590" y="376" text-anchor="end">gravity drain to next stage</text></svg>
+<div class="bds" id="bds"></div><div class="ro" id="ro"></div>
+<div class="row pb"><button class="p" id="play">▶ Play</button><button id="rst">↻ Restart</button><input type="range" id="scrub" style="flex:1;min-width:120px;width:auto" aria-label="Time"><span id="tt" class="mut" style="font-family:var(--mono)"></span><select id="spd" style="width:auto" aria-label="Speed"><option value="30">30×</option><option value="60" selected>60×</option><option value="150">150×</option><option value="600">600×</option></select><button id="csv">⬇ CSV</button></div></div>
+<div class="card"><div class="legend"><span><i style="border-color:var(--water)"></i>Real level</span><span><i style="border-color:var(--ctl);border-top-style:dashed"></i>Transmitter reading</span><span><i style="border-color:var(--sp)"></i>Setpoint</span><span><i style="border-color:var(--bad);border-top-style:dotted"></i>Alarms</span></div><canvas id="c1"></canvas>
+<div class="legend"><span><i style="border-color:var(--water)"></i>Inlet flow (L/s)</span><span><i style="border-color:var(--mut)"></i>Outlet flow (L/s)</span><span><i style="border-color:var(--ctl)"></i>Valve position (% right axis)</span><span><i style="border-color:var(--ctl);border-top-style:dotted"></i>Controller output (%)</span></div><canvas id="c2"></canvas></div>
+<div class="card"><h3>What the simulator is telling you</h3><div id="diag"></div></div>
+</div></div>
+</section>
+
+<section id="design">
+<h1>Design tools</h1><p class="mut">Everything here comes from the plant, setpoint and event you set on the Simulator tab. Change them there and this tab follows.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+<div class="card"><h3>Operating point at your setpoint</h3><div class="tw" id="dinfo"></div></div>
+<div class="card"><h3>Operating map: which valve position gives which level?</h3><p class="mut" style="margin:0 0 4px">Where the outlet curve meets a valve line is the level you get with the valve fixed there. The green line is your setpoint.</p><div class="legend"><span><i style="border-color:var(--mut)"></i>Outlet flow vs level</span><span><i style="border-color:var(--water);border-top-style:dashed"></i>Inlet at 0, 25, 50, 75, 100% valve</span></div><canvas id="d1"></canvas></div></div>
+<div class="card"><h3>Tuning helper: how tight should the level loop be?</h3>
+<p>Here are three PI settings worked out for your tank with the lambda (IMC) rule. They all use a Ti equal to the tank's time constant and differ only in how hard they push. Same plant, same upset. Tight tuning keeps the level and the outlet flow steadier, but it throws the valve around. Gentle tuning is easy on the valve and lets the level wander. Pick the loosest one that still keeps you between the alarms.</p>
+<div class="legend"><span><i style="border-color:var(--bad)"></i>Tight</span><span><i style="border-color:var(--acc)"></i>Balanced</span><span><i style="border-color:var(--sp)"></i>Gentle</span></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))"><div><b>Tank level (m)</b><canvas id="d2"></canvas></div><div><b>Outlet flow to next stage (L/s)</b><canvas id="d3"></canvas></div></div>
+<div class="tw" id="dcmp" style="margin-top:10px"></div><div id="dins" class="msg" style="margin-top:10px"></div></div>
+</section>
+
+<section id="fault"><h1>When things go wrong</h1>
+<p>Level loops don't usually blow up. What you get more often is a screen that looks fine while something out in the plant is off. Before you touch the tuning, check three things:</p>
+<div class="card"><ol><li>Is the real level what the transmitter says? Dip the tank or look at the sight glass.</li><li>Is the valve moving when the controller tells it to? Compare the controller output with the valve feedback.</li><li>Is the valve pinned at 0 or 100 %? If it is, the loop has run out of room and no tuning will fix that.</li></ol></div>
+<p class="mut">These buttons keep your plant and controller settings and just switch on the problem.</p><div class="grid" id="faults"></div></section>
+
+<section id="uses"><h1>Where you'd see this in a real plant</h1>
+<p>If a tank fills through a control valve and drains by gravity, it behaves like the one in this simulator. The higher the level, the faster it drains, roughly in step with the square root of the level.</p>
+<div class="grid">
+<div class="card"><svg class="mini" viewBox="0 0 200 110" role="img" aria-label="Filters dripping into a clearwell that drains to the next stage"><defs><clipPath id="m1"><rect x="20" y="52" width="100" height="48"/></clipPath></defs><rect class="o" x="20" y="6" width="100" height="26"/><text x="26" y="22">filter beds</text><g class="dr"><circle class="fall" cx="40" cy="34" r="2"/><circle class="fall" cx="70" cy="34" r="2" style="animation-delay:-.5s"/><circle class="fall" cx="100" cy="34" r="2" style="animation-delay:-1s"/></g><g clip-path="url(#m1)"><g class="rise"><rect class="wt" x="20" y="72" width="100" height="40"/></g></g><rect class="o" x="20" y="52" width="100" height="48"/><path class="pp" d="M120 92 H195"/><path class="fw" d="M120 92 H195"/><text x="128" y="82">to next stage</text><text x="124" y="60">clearwell</text></svg><h3>Filter clearwells and surge tanks</h3><p>Filtered water collects here before the next stage or the high-service pumps. A backwash return is the classic upset. The simulator shows how big a bump it causes and how long the loop takes to recover.</p></div>
+<div class="card"><svg class="mini" viewBox="0 0 200 110" role="img" aria-label="A basin whose level rises and falls while the outlet flow stays steady"><defs><clipPath id="m2"><rect x="30" y="50" width="100" height="50"/></clipPath></defs><path class="pp" d="M5 30 H80 V48"/><path class="fw" d="M5 30 H80 V48" style="animation:fl .7s linear infinite,pulse 2.4s ease-in-out infinite"/><text x="6" y="22">uneven flow in</text><g clip-path="url(#m2)"><g class="surge"><rect class="wt" x="30" y="70" width="100" height="40"/></g></g><rect class="o" x="30" y="50" width="100" height="50"/><path class="pp" d="M130 92 H195"/><path class="fw" d="M130 92 H195"/><text x="140" y="82">steady flow out</text></svg><h3>Equalization basins</h3><p>Wastewater plants use these to flatten out the morning and evening peaks. How tight you tune depends on how the basin drains. If a pump or valve sets the outlet flow, a tight level loop just passes the swings along. With a gravity drain, like this simulator, a steady level means a steady outlet flow.</p></div>
+<div class="card"><svg class="mini" viewBox="0 0 200 110" role="img" aria-label="A chemical day tank slowly draining and refilling, with a feed pump running"><defs><clipPath id="m3"><rect x="40" y="14" width="56" height="86"/></clipPath></defs><g clip-path="url(#m3)"><g class="drain"><rect class="wt" x="40" y="30" width="56" height="80"/></g></g><rect class="o" x="40" y="14" width="56" height="86"/><line x1="40" x2="96" y1="84" y2="84" stroke="var(--bad)" stroke-dasharray="3 3"/><text x="100" y="82" style="fill:var(--bad)">low level</text><path class="pp" d="M96 94 H130"/><circle class="o" cx="142" cy="94" r="10"/><line class="spin" x1="136" x2="148" y1="94" y2="94" stroke="var(--ink)" stroke-width="2"/><path class="pp" d="M152 94 H197"/><path class="fw" d="M152 94 H197"/><text x="124" y="74">feed pump</text></svg><h3>Chemical day tanks</h3><p>Coagulant, chlorine, caustic. The big concern here is running dry. The sensor drift and stuck valve cases matter most for these.</p></div>
+<div class="card"><svg class="mini" viewBox="0 0 200 110" role="img" aria-label="A clarifier with a feed well and solids settling to the bottom"><defs><clipPath id="m4"><rect x="15" y="48" width="170" height="48"/></clipPath></defs><rect class="wt" x="15" y="54" width="170" height="42" style="opacity:.5"/><rect x="15" y="90" width="170" height="6" fill="#8a6d4b" opacity=".85"/><g clip-path="url(#m4)" fill="#8a6d4b"><circle class="sink" cx="40" cy="58" r="1.8"/><circle class="sink" cx="62" cy="56" r="1.8" style="animation-delay:-1.2s"/><circle class="sink" cx="84" cy="60" r="1.8" style="animation-delay:-2.4s"/><circle class="sink" cx="118" cy="58" r="1.8" style="animation-delay:-.6s"/><circle class="sink" cx="142" cy="56" r="1.8" style="animation-delay:-1.8s"/><circle class="sink" cx="164" cy="60" r="1.8" style="animation-delay:-3s"/></g><rect class="o" x="15" y="48" width="170" height="48"/><rect class="o" x="86" y="30" width="28" height="30"/><path class="pp" d="M100 2 V30"/><path class="fw" d="M100 2 V30"/><text x="120" y="22">feed well</text><text x="18" y="106">settled solids</text></svg><h3>Clarifier feed wells</h3><p>A steady feed helps the solids settle. Sudden level swings can push solids over the weir.</p></div>
+<div class="card"><svg class="mini" viewBox="0 0 200 110" role="img" aria-label="A cooling tower dropping water into a basin that gets topped up through a makeup valve"><defs><clipPath id="m5"><rect x="40" y="64" width="120" height="38"/></clipPath></defs><path class="o" d="M70 12 H130 L122 46 H78 Z"/><g class="spin"><line x1="88" x2="112" y1="22" y2="22" stroke="var(--ink)" stroke-width="2"/></g><g fill="var(--mut)"><circle class="puff" cx="86" cy="10" r="3"/><circle class="puff" cx="100" cy="8" r="3" style="animation-delay:-.8s"/><circle class="puff" cx="114" cy="10" r="3" style="animation-delay:-1.6s"/></g><g class="dr"><circle class="fall" cx="88" cy="48" r="1.8"/><circle class="fall" cx="100" cy="48" r="1.8" style="animation-delay:-.5s"/><circle class="fall" cx="112" cy="48" r="1.8" style="animation-delay:-1s"/></g><g clip-path="url(#m5)"><g class="bob"><rect class="wt" x="40" y="74" width="120" height="40"/></g></g><rect class="o" x="40" y="64" width="120" height="38"/><path class="pp" d="M3 88 H40"/><path class="fw" d="M3 88 H40"/><path class="o" d="M14 82 L20 88 L14 94 Z M26 82 L20 88 L26 94 Z" style="fill:var(--panel)"/><text x="3" y="76">makeup</text></svg><h3>Cooling tower basins</h3><p>A makeup valve tops up the basin as water evaporates and blows down. It's the same loop, but a bad level here means the pumps lose suction.</p></div>
+<div class="card"><svg class="mini" viewBox="0 0 200 110" role="img" aria-label="A mixing tank filled in batches and drained continuously"><defs><clipPath id="m6"><rect x="60" y="14" width="80" height="86" rx="10"/></clipPath></defs><g clip-path="url(#m6)"><g class="rise"><rect class="wt" x="60" y="50" width="80" height="60"/></g></g><rect class="o" x="60" y="14" width="80" height="86" rx="10"/><line x1="100" x2="100" y1="4" y2="76" stroke="var(--ink)" stroke-width="2"/><line class="stir" x1="82" x2="118" y1="76" y2="76" stroke="var(--ink)" stroke-width="3"/><path class="pp" d="M3 30 H60"/><path class="fw" d="M3 30 H60" style="animation:fl .7s linear infinite,pulse 4s ease-in-out infinite"/><text x="4" y="22">batch in</text><path class="pp" d="M140 92 H197"/><path class="fw" d="M140 92 H197"/><text x="144" y="82">steady out</text></svg><h3>Food and beverage buffer tanks</h3><p>They sit between a batch step and a continuous one. Sensor drift and a stuck valve hit product quality, not just the level.</p></div></div>
+<h2>Taking this back to your plant</h2>
+<div class="card"><ul><li>Decide what the tank is for before you tune it. Smoothing a pumped outlet and holding a precise level need different settings.</li><li>PI is the usual choice for level. Derivative mostly amplifies noise on a choppy level signal.</li><li>Size the valve so normal operation sits somewhere around 30 to 70 %. The Design tools tab checks that for your numbers.</li><li>Keep the high and low alarms independent of the controller. On a critical tank, give them their own transmitter.</li></ul></div>
+<h2>What this model doesn't cover</h2>
+<div class="card"><p>This is a teaching model. Real plants have pipe delay, pump curves, sticky valves, noisy transmitters, tanks that aren't plain cylinders, temperature effects, and several tanks that affect each other. Don't use these numbers for design. Check anything you learn here against your own plant data.</p></div></section>
+
+<section id="theory"><h1>Theory</h1>
+<h2>Glossary</h2>
+<div class="card"><dl>
+<dt>PV (process variable)</dt><dd>The level the transmitter <i>reports</i>, in metres. It can differ from the real level if the transmitter is wrong.</dd>
+<dt>SP (setpoint)</dt><dd>The level you want.</dd>
+<dt>Error</dt><dd>SP minus PV. Positive means the level is too low.</dd>
+<dt>Valve position / controller output</dt><dd>0 % is closed, 100 % fully open. Controller output is what the controller asks for; valve position is what the valve actually does. They differ if the valve is stuck.</dd>
+<dt>Disturbance</dt><dd>Something you don't control that upsets the level, such as backwash return water or a recycle stream.</dd>
+<dt>Self-regulating</dt><dd>A gravity-drain tank partly fixes itself: higher level means faster drain, which pulls the level back down.</dd>
+<dt>Offset</dt><dd>A leftover gap between SP and the final level. A P-only controller always leaves some.</dd>
+<dt>Kc (gain)</dt><dd>How hard the valve moves per metre of error. Too small: lazy. Too big: oscillation.</dd>
+<dt>Ti (integral time)</dt><dd>How fast leftover error is removed. Small Ti is aggressive and can oscillate; large Ti is slow and gentle.</dd>
+<dt>Saturation / windup</dt><dd>The valve is at 0 % or 100 % and can't do more. The integral term must stop accumulating (anti-windup). This simulator does that for you.</dd>
+<dt>Time constant τ</dt><dd>Roughly how long the level takes to move about two-thirds of the way to a new steady value.</dd>
+<dt>Process gain Kp</dt><dd>How many metres the steady level changes per 1 % of valve movement.</dd>
+<dt>Residence time / buffer volume</dt><dd>Tank volume divided by flow, and the water volume between setpoint and the high alarm. Together they say how much upset the tank can absorb.</dd></dl></div>
+<h2>Equations used</h2>
+<div class="card"><span class="eq">A · dh/dt = Fin − Fout</span><span class="eq">Fout = Cv · √h             (gravity drain; Cv = Fmeasured / √hmeasured)</span><span class="eq">Fin = Fmax · valve% / 100 + Fextra</span><span class="eq">valve = bias + Kc · ( e + (1/Ti) · ∫e dt ),    e = SP − PV</span>
+<span class="eq">d(valve)/dt = (output − valve) / τv       (valve lag)</span><span class="eq">h_steady = (Fin / Cv)²        valve_hold = 100 · Cv·√SP / Fmax</span>
+<span class="eq">τ = 2A·√hs / Cv        Kp = (Fmax/100) · 2√hs / Cv</span><span class="eq">Lambda tuning:   Ti = τ,   Kc = τ / ( Kp · (λ + τv) )</span><p class="mut">Level is in metres, flows in L/s (converted to m³/s internally), area in m², time in seconds. The valve is reverse-acting: low level means the controller opens it.</p></div>
+<h2>Notes</h2>
+<div class="card"><p><b>Linearization.</b> Near a steady level, √h is close to a straight line, so the tank acts like a simple first-order system with time constant τ and gain Kp. Both grow with √h, which means a fuller tank reacts more slowly. The simulator runs the real square-root model. The straight-line version is only used on the Design tools tab to suggest tuning.</p>
+<p><b>Controller.</b> Bias is the valve position that held the level at the start, so the P-only offset has something to be measured against. The output is limited to 0 to 100 %. For anti-windup, the integral stops adding up while the valve is pinned and the error would push it further.</p>
+<p><b>Numerics.</b> RK4 with a fixed 1 s step. The whole run is calculated first, then played back, so the tank, charts and readouts all read the same data and scrubbing is exact.</p>
+<p><b>Checks.</b> The Tests tab runs ten checks against hand calculations and limiting cases.</p></div></section>
+
+<section id="source"><h1>Source</h1><p class="mut">This whole app is one file, with no external libraries. What you read here is what runs.</p><pre id="src">Loading…</pre></section>
+
+<section id="tests"><h1>Tests</h1><p class="mut">These check the simulation engine against hand calculations and limiting cases. The engine has no drawing code, so the tank, charts and readouts just display its numbers. They run in your browser right now.</p>
+<div class="card"><button class="p" id="runT">Run self-checks</button> <b id="tsum" style="margin-left:10px"></b><ul class="ck" id="tl"></ul></div></section>
+
+<section id="about"><h1>About this project</h1>
+<p>An interactive simulator for a surge tank under feedback level control at a water treatment plant, built for classroom demonstration and junior-engineer training. The page, engine, tests and text were generated with an AI model from prompts written by the student, and the plan was reviewed by a second AI model. The student chose the scope and is responsible for checking the content.</p>
+<div class="card" style="border-left:5px solid var(--warn)"><b>To fill in before publishing:</b> your name, course number and presentation link, marked [ … ] below.</div>
+<h2>Course connection</h2><p>[Course name and number]. Topics used: mass balances, nonlinear process models, linearization and time constants, first-order response, PID control, windup, controller tuning.</p>
+<h2>Presentation video</h2><p>[Link to your video]</p>
+<h2>How it was made</h2><ol><li>Claude was asked to plan the simulator as an expert chemical engineering professor and front-end developer, with a live tank graphic, replay and synchronized charts.</li><li>ChatGPT was used as an independent reviewer of that plan.</li><li>Claude was shown the critique and asked to justify what to accept and reject. ChatGPT reviewed that reply and the scope was fixed.</li><li>Claude built the engine, tested it, and wrapped it in the interface.</li><li>In a later revision, Claude fixed a chart-loading bug, narrowed the site to a water treatment surge tank, added custom plant inputs, a Design tools tab, a troubleshooting tab and a real-world uses tab, and replaced the external chart library with built-in drawing code.</li></ol>
+<h2>Accept and reject decisions</h2><div class="tw"><table><tr><th>Decision</th><th>Items</th></tr>
+<tr><td>Accepted</td><td>Additive disturbance Fin = Fvalve + Fextra; operating-point calculations; live readouts; P/I breakdown; visible anti-windup; manual (open-loop) mode; plain-English diagnostics; predict-then-run style exercises; SI internally; engine independent of UI.</td></tr>
+<tr><td>Accepted with changes</td><td>Equilibrium finder (reworded to the valve position needed to hold SP, with an unreachable-setpoint warning); learning-progression presets (five guided exercises); instructor/student modes (dropped in favor of plain-English results); linearization used for tuning suggestions only.</td></tr>
+<tr><td>Rejected or deferred</td><td>Unit switcher; valve deadband, equal-percentage characteristic, sensor noise, transport delay and derivative-filter UI; a debug mode showing RK4 internals; Run A/B pinning (replaced by the tuning comparison).</td></tr></table></div>
+<h2>What was and was not verified</h2><p><b>Verified by tests:</b> the ten engine checks on the Tests tab.</p><p><b>Not verified:</b> the model has not been compared with measurements from a real tank or a textbook worked example. Default parameters are illustrative. Dead time, valve deadband and sensor noise are not modeled. The lambda tuning rule treats valve lag as an approximation.</p>
+<h2>Attribution</h2><ul><li>[Your name]: project idea, scope decisions, prompts, review of AI output, accept/reject decisions.</li><li>Claude (Anthropic): the plan, engine, tests, interface and text.</li><li>ChatGPT (OpenAI): independent critique of the plan.</li></ul></section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),clone=o=>JSON.parse(JSON.stringify(o));
+const DEF={A:12,H:4,lo:1,hi:3.5,qm:94.9,hm:2.5,Fm:200,tv:40,sp:2.5,T:60,te:10,mode:'pi',ev:'backwash',kc:25,ti:400,es:{backwash:22,stuck:22,spstep:.7,blocked:40,sensor:.4}};
+let S=clone(DEF),R=null,t=3600,playing=false,last=0,exI=-1,cur='sim';
+const cv0=s=>s.qm/1000/Math.sqrt(s.hm);
+/* ---------- engine (no DOM) ---------- */
+function sim(s,o={}){const dt=o.dt||1,N=Math.round(s.T*60/dt),Cv=cv0(s),Fm=s.Fm/1000,te=s.te*60,es=s.es,A=s.A;
+let h=s.sp,v=cl(100*Cv*Math.sqrt(h)/Fm,0,100),I=0,u=v;const bias=v,r={dt,N,h:[],pv:[],u:[],v:[],fi:[],fo:[],sp:[]};
+for(let k=0;k<=N;k++){const tt=k*dt,af=tt>=te,sp=s.sp+(s.ev==='spstep'&&af?es.spstep:0),off=s.ev==='sensor'&&af?es.sensor:0,cv=Cv*(s.ev==='blocked'&&af?1-es.blocked/100:1),
+fd=(s.ev==='backwash'&&af?es.backwash:(s.ev==='stuck'&&tt>=te+100?es.stuck:0))/1000,stuck=s.ev==='stuck'&&af,pv=h+off;
+if(s.mode==='manual')u=bias;else{const e=sp-pv;u=cl(bias+s.kc*(e+(s.mode==='pi'?I/s.ti:0)),0,100);if(s.mode==='pi'&&!((u>=100&&e>0)||(u<=0&&e<0)))I+=e*dt}
+const fi=Fm*v/100+fd,fo=cv*Math.sqrt(Math.max(h,0));r.h.push(h);r.pv.push(pv);r.u.push(u);r.v.push(v);r.fi.push(fi*1e3);r.fo.push(fo*1e3);r.sp.push(sp);
+const f=(h,v)=>[(Fm*v/100+fd-cv*Math.sqrt(Math.max(h,0)))/A,stuck?0:(u-v)/s.tv],a=f(h,v),b=f(h+dt/2*a[0],v+dt/2*a[1]),c=f(h+dt/2*b[0],v+dt/2*b[1]),d=f(h+dt*c[0],v+dt*c[1]);
+h=cl(h+dt*(a[0]+2*b[0]+2*c[0]+d[0])/6,0,s.H);v=cl(v+dt*(a[1]+2*b[1]+2*c[1]+d[1])/6,0,100)}return r}
+function info(s){const Cv=cv0(s),Fm=s.Fm/1000,hs=s.sp,fo=Cv*Math.sqrt(hs),tau=2*s.A*Math.sqrt(hs)/Cv;return{Cv,fo:fo*1e3,tau,Kp:Fm/100*2*Math.sqrt(hs)/Cv,uh:fo/Fm*100,ret:s.A*hs/fo,buf:s.A*(s.hi-s.sp),emp:2*s.A*(Math.sqrt(s.sp)-Math.sqrt(s.lo))/Cv,vol:s.A*s.H}}
+function tune(s,w){const p=info(s),lam={tight:Math.max(2*s.tv,p.tau/8),bal:p.tau/2,gentle:2*p.tau}[w];return{kc:p.tau/(p.Kp*(lam+s.tv)),ti:p.tau,lam}}
+function tHigh(s,x){const Cv=cv0(s),f0=Cv*Math.sqrt(s.sp);if(((f0+x/1e3)/Cv)**2<=s.hi)return null;let h=s.sp,n=0;while(h<s.hi&&n<864000){h+=(f0+x/1e3-Cv*Math.sqrt(h))/s.A;n++}return n}
+function cross(r,spf,from){let c=0,g=0;for(let k=from;k<=r.N;k++){const e=r.h[k]-spf;if(Math.abs(e)>.03){const q=e>0?1:-1;if(g&&q!==g)c++;g=q}}return c}
+function fmt(sec){return sec==null?'never':sec<120?Math.round(sec)+' s':sec<7200?(sec/60).toFixed(1)+' min':(sec/3600).toFixed(1)+' h'}
+/* ---------- charts ---------- */
+function col(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function chart(cv,o){const d=devicePixelRatio||1,w=cv.clientWidth||500,h=cv.clientHeight||230;cv.width=w*d;cv.height=h*d;const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);
+const L=46,Rr=o.right?38:10,Tp=8,B=26,X=x=>L+(w-L-Rr)*(x-o.x0)/(o.x1-o.x0),Y=y=>Tp+(h-Tp-B)*(1-(y-o.y0)/(o.y1-o.y0));g.font='11px system-ui';g.lineWidth=1;g.setLineDash([]);
+for(let i=0;i<=4;i++){const y=o.y0+(o.y1-o.y0)*i/4;g.strokeStyle=col('--line');g.beginPath();g.moveTo(L,Y(y));g.lineTo(w-Rr,Y(y));g.stroke();g.fillStyle=col('--mut');g.textAlign='right';g.fillText(+y.toFixed(1),L-5,Y(y)+4);if(o.right){g.textAlign='left';g.fillText(i*25,w-Rr+5,Y(y)+4)}}
+g.textAlign='center';for(let i=0;i<=5;i++){const x=o.x0+(o.x1-o.x0)*i/5;g.fillStyle=col('--mut');g.fillText(o.xf(x),X(x),h-8)}
+(o.vl||[]).forEach(a=>{g.strokeStyle=col(a[1]);g.setLineDash(a[3]||[3,3]);g.beginPath();g.moveTo(X(a[0]),Tp);g.lineTo(X(a[0]),h-B);g.stroke();g.fillStyle=col(a[1]);g.textAlign='left';g.fillText(a[2]||'',X(a[0])+3,Tp+10)});
+(o.hl||[]).forEach(a=>{g.strokeStyle=col(a[1]);g.setLineDash([1,3]);g.beginPath();g.moveTo(L,Y(a[0]));g.lineTo(w-Rr,Y(a[0]));g.stroke()});
+o.lines.forEach(l=>{g.strokeStyle=col(l.c);g.lineWidth=2;g.setLineDash(l.d||[]);g.beginPath();l.p.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.stroke()});
+g.setLineDash([]);(o.dots||[]).forEach(a=>{g.fillStyle=col(a[2]);g.beginPath();g.arc(X(a[0]),Y(a[1]),5,0,7);g.fill()});
+if(o.vx!=null){g.strokeStyle=col('--ink');g.lineWidth=1.5;g.beginPath();g.moveTo(X(o.vx),Tp);g.lineTo(X(o.vx),h-B);g.stroke()}}
+const ts=(r,key,m=1)=>{const st=Math.max(1,Math.floor(r.N/1200)),p=[];for(let k=0;k<=r.N;k+=st)p.push([k*r.dt,r[key][k]*m]);return p},xm=v=>Math.round(v/60)+'m';
+/* ---------- simulator tab ---------- */
+function draw(){if(cur==='sim')drawSim();else if(cur==='design')drawDesign()}
+function drawSim(){if(!R)return;const T=S.T*60,fm=Math.max(S.Fm,...R.fo,...R.fi)*1.05,ev=[[S.te*60,'--mut','event']];
+chart($('c1'),{x0:0,x1:T,y0:0,y1:S.H,xf:xm,vl:ev,hl:[[S.hi,'--bad'],[S.lo,'--bad']],vx:t,lines:[{p:ts(R,'sp'),c:'--sp'},{p:ts(R,'pv'),c:'--ctl',d:[6,4]},{p:ts(R,'h'),c:'--water'}]});
+chart($('c2'),{x0:0,x1:T,y0:0,y1:fm,xf:xm,vl:ev,right:true,vx:t,lines:[{p:ts(R,'fi'),c:'--water'},{p:ts(R,'fo'),c:'--mut'},{p:ts(R,'v',fm/100),c:'--ctl'},{p:ts(R,'u',fm/100),c:'--ctl',d:[2,3]}]});tank();ana()}
+const TX=215,TW=170,TB=370,TH=270,PER=90,E={};let cs=null,pin=0,pout=0,pph=0,tickH=-1,lf=0;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+'wg wr wv1 wv2 st rp1 rp2 inf outf disc vtxt fint fout hiL hiT loL loT spL spA spT pvm lvl wall ovf bub fb1 fb2 ticks'.split(' ').forEach(i=>E[i]=$(i));
+(function(){let a='M'+(TX-PER)+' 0',b=a;for(let x=TX-PER;x<=TX+TW+PER;x+=6){a+=' L'+x+' '+(3*Math.sin((x-TX)/PER*6.2832)).toFixed(2);b+=' L'+x+' '+(2.2*Math.sin((x-TX)/PER*6.2832+2)).toFixed(2)}
+a+=' V14 H'+(TX-PER)+' Z';b+=' V14 H'+(TX-PER)+' Z';E.wv1.setAttribute('d',a);E.wv2.setAttribute('d',b);
+E.bub.innerHTML=[0,1,2,3,4,5,6].map(i=>`<circle r="${1.4+i%3}" cx="${TX+18+i*23}" fill="#fff" opacity=".4"/>`).join('')})();
+function buildTicks(){tickH=S.H;const st=S.H<=2?.5:S.H<=6?1:2;let g='';for(let m=0;m<=S.H+1e-9;m+=st){const y=TB-m*TH/S.H;g+=`<line x1="${TX}" x2="${TX+8}" y1="${y}" y2="${y}" stroke="var(--ink)"/><text x="${TX-6}" y="${y+4}" text-anchor="end">${+m.toFixed(1)}</text>`}E.ticks.innerHTML=g}
+const at=(el,a,v)=>el.setAttribute(a,v);
+function paint(){if(!cs||cur!=='sim')return;const Y=x=>TB-cl(x,0,S.H)*TH/S.H,sy=Y(cs.h),fl=cs.fi>1,over=cs.h>=S.H-.001;
+at(E.wg,'transform',`translate(0 ${sy})`);at(E.wr,'height',Math.max(0,TB-sy+4));
+at(E.wv1,'transform',`translate(${-(pph*30%PER)} 0)`);at(E.wv2,'transform',`translate(${pph*18%PER} 0)`);
+const dep=TB-sy;[...E.bub.children].forEach((c,i)=>{c.style.display=dep>24?'':'none';at(c,'cy',TB-8-((pph*22+i*53)%Math.max(10,dep-10)));at(c,'cx',TX+18+i*23+3*Math.sin(pph*2+i))});
+at(E.st,'y2',sy);at(E.st,'stroke-width',1.5+cs.fi/32);at(E.st,'stroke-dashoffset',-(pin%13));E.st.style.display=fl?'':'none';
+[E.rp1,E.rp2].forEach((r,i)=>{const q=((pph*14+i*8)%16);at(r,'cy',sy);at(r,'rx',fl?q:0);at(r,'ry',fl?q*.25:0);at(r,'opacity',1-q/16)});
+at(E.inf,'stroke-dashoffset',-(pin%18));at(E.outf,'stroke-dashoffset',-(pout%18));E.inf.style.opacity=fl?1:0;E.outf.style.opacity=cs.fo>1?1:0;
+at(E.fb1,'stroke-dashoffset',-(pph*10%9));at(E.fb2,'stroke-dashoffset',-(pph*10%9));
+at(E.disc,'transform',`rotate(${cs.v*.9} 120 60)`);E.vtxt.textContent='Valve '+cs.v.toFixed(0)+'%';E.fint.textContent=cs.fi.toFixed(0)+' L/s in';E.fout.textContent=cs.fo.toFixed(0)+' L/s out';
+[[E.hiL,E.hiT,S.hi,'HIGH '],[E.loL,E.loT,S.lo,'LOW ']].forEach(a=>{const y=Y(a[2]);at(a[0],'y1',y);at(a[0],'y2',y);at(a[1],'y',y-3);a[1].textContent=a[3]+a[2]});
+const sp=Y(cs.sp);at(E.spL,'y1',sp);at(E.spL,'y2',sp);at(E.spA,'transform',`translate(0 ${sp})`);at(E.spT,'y',sp+4);E.spT.textContent='SP '+cs.sp.toFixed(2)+' m';
+at(E.pvm,'transform',`translate(0 ${Y(cs.pv)})`);E.lvl.textContent=cs.h.toFixed(2)+' m';at(E.lvl,'y',Math.min(TB-10,sy+28));E.lvl.style.display=dep>34?'':'none';
+at(E.wall,'stroke',over?'var(--bad)':'var(--ink)');E.ovf.textContent=over?'OVERFLOW':''}
+function frame(ts){const dt=still?0:Math.min(.05,(ts-lf)/1000||0);lf=ts;if(cs&&cur==='sim'){pph+=dt;pin+=dt*cs.fi*.8;pout+=dt*cs.fo*.8;paint()}requestAnimationFrame(frame)}
+function tank(){const k=cl(Math.round(t/R.dt),0,R.N),tt=k*R.dt,te=S.te*60;cs={k,h:R.h[k],pv:R.pv[k],sp:R.sp[k],v:R.v[k],u:R.u[k],fi:R.fi[k],fo:R.fo[k]};if(tickH!==S.H)buildTicks();
+const b=[];if(cs.h>=S.H-.001)b.push(['bad','OVERFLOW']);else if(cs.h>S.hi)b.push(['bad','HIGH ALARM']);if(cs.h<S.lo)b.push(['bad','LOW ALARM']);
+if(S.mode!=='manual'){if(cs.u>=99.9)b.push(['warn','VALVE WIDE OPEN, WANTS MORE']);else if(cs.u<=.1)b.push(['warn','VALVE SHUT, WANTS LESS'])}
+if(tt>=te){if(S.ev==='stuck')b.push(['bad','VALVE STUCK']);if(S.ev==='sensor')b.push(['warn','SENSOR READS '+S.es.sensor+' m HIGH']);if(S.ev==='blocked')b.push(['warn','OUTLET PARTLY BLOCKED'])}
+if(!b.length)b.push(['ok','ALL NORMAL']);$('bds').innerHTML=b.map(a=>`<span class="bd ${a[0]}">${a[1]}</span>`).join('');
+const s=Math.round(t);$('ro').innerHTML=[['Time',Math.floor(s/60)+':'+String(s%60).padStart(2,'0')],['Real level',cs.h.toFixed(2)+' m'],['Sensor reads',cs.pv.toFixed(2)+' m'],['Setpoint',cs.sp.toFixed(2)+' m'],['Valve',cs.v.toFixed(0)+' %'],['Flow in',cs.fi.toFixed(0)+' L/s'],['Flow out',cs.fo.toFixed(0)+' L/s']].map(a=>`<div>${a[0]}<b>${a[1]}</b></div>`).join('');
+$('tt').textContent=Math.floor(s/60)+' / '+S.T+' min';$('scrub').value=t;paint()}
+function ana(){const N=R.N,dt=R.dt,spf=R.sp[N],te=S.te*60;let hi=0,lo=0,ov=0,sat=0;for(let k=0;k<=N;k++){if(R.h[k]>S.hi)hi++;if(R.h[k]<S.lo)lo++;if(R.h[k]>=S.H-.001)ov++;if(R.u[k]>=99.9||R.u[k]<=.1)sat++}
+const fin=R.h[N],off=fin-spf,pk=Math.max(...R.h),cr=cross(R,spf,Math.round(te/dt)+50),m=[],sg=x=>(x>0?'+':'')+x.toFixed(2);
+if(ov)m.push(['bad',`The tank overflowed for ${fmt(ov*dt)}. In a real plant that's a spill.`]);else if(hi)m.push(['bad',`The level was above the HIGH alarm (${S.hi} m) for ${fmt(hi*dt)} and peaked at ${pk.toFixed(2)} m.`]);
+if(lo)m.push(['bad',`The level dropped below the LOW alarm (${S.lo} m) for ${fmt(lo*dt)}. Anything downstream could run short.`]);
+if(cr>=4&&S.mode!=='manual')m.push(['bad',`The level keeps swinging around the setpoint (${cr} crossings). The tuning is too aggressive. Lower Kc, raise Ti, or try the suggestions on the Design tools tab.`]);
+if(S.ev==='sensor'&&S.mode!=='manual')m.push(['bad',`The transmitter says ${R.pv[N].toFixed(2)} m, but the real level is ${fin.toFixed(2)} m. The controller is doing exactly what it's told, with bad data. Check the instrument before anything else.`]);
+else if(S.ev==='stuck')m.push(['bad',"The valve stopped moving when the fault hit. Compare the dotted controller output with the solid valve position: the controller keeps asking for moves the valve can't make."]);
+else if(Math.abs(off)>.05)m.push(['warn',S.mode==='manual'?`The level ended ${sg(off)} m from setpoint. With no controller, nothing pulls it back.`:S.mode==='p'?`There's an offset of ${sg(off)} m left over. That's normal for P-only. Add integral (PI) to get rid of it.`:`The level ended ${sg(off)} m off setpoint. Either the valve ran out of room, or the run was too short to settle.`]);
+else if(S.mode!=='manual'&&cr<4){let s=0;for(let k=N;k>=Math.round(te/dt);k--)if(Math.abs(R.h[k]-spf)>.05){s=k*dt-te;break}m.push(['ok',`The level ends on target (${sg(off)} m). `+(S.ev==='none'?'Quiet run.':s?`It took about ${fmt(s)} to settle after the event.`:'It never left a 0.05 m band.')])}
+if(sat*dt>60&&S.mode!=='manual')m.push(['warn',`The controller output was stuck at 0 % or 100 % for ${fmt(sat*dt)}. The loop ran out of valve, and no tuning will fix that.`]);
+if(S.ev!=='none'&&S.mode!=='manual'&&S.ev!=='sensor'){const f0=R.fo[0],sw=Math.max(...R.fo.map(x=>Math.abs(x-f0)));m.push(['',`Outlet flow moved by up to ${sw.toFixed(0)} L/s. With a gravity outlet it follows the level, so a steadier level means a steadier outlet.`])}
+if(!m.length)m.push(['ok','Quiet run. Pick an event or an exercise.']);$('diag').innerHTML=m.map(a=>`<div class="msg ${a[0]}">${a[1]}</div>`).join('')}
+/* ---------- design tab ---------- */
+function drawDesign(){const p=info(S),w=tHigh(S,S.es.backwash),Cv=p.Cv,Fm=S.Fm,rows=[
+['Drain coefficient Cv',(Cv*1000).toFixed(2)+' L/s per √m','from your measured flow and level'],['Outlet flow at setpoint',p.fo.toFixed(1)+' L/s','Cv·√SP'],
+['Valve needed to hold setpoint',p.uh.toFixed(0)+' %',p.uh>100?'UNREACHABLE: valve too small':p.uh<30||p.uh>70?'outside the 30–70 % comfort zone':'good, in the 30–70 % zone'],
+['Tank volume / buffer to HIGH alarm',p.vol.toFixed(0)+' m³ / '+p.buf.toFixed(1)+' m³','buffer = A·(HIGH − SP)'],['Residence time at setpoint',fmt(p.ret),'volume ÷ outlet flow'],
+['Process time constant τ',fmt(p.tau),'how slowly the level reacts'],['Process gain Kp',p.Kp.toFixed(3)+' m per % valve','steady level change per 1 % valve'],
+['Time to HIGH alarm if valve stays fixed and +'+S.es.backwash+' L/s joins',w==null?'never':fmt(w),w==null?'settles below HIGH on its own':'how long operators have to react'],
+['Time to LOW alarm if valve shuts completely',fmt(p.emp),'worst case: inlet lost']];
+$('dinfo').innerHTML='<table>'+rows.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td class="mut">${r[2]}</td></tr>`).join('')+'</table>';
+const fmx=Math.max(Fm*1.1,Cv*1000*Math.sqrt(S.H)*1.1),cu=[];for(let i=0;i<=60;i++){const h=S.H*i/60;cu.push([h,Cv*1000*Math.sqrt(h)])}
+chart($('d1'),{x0:0,x1:S.H,y0:0,y1:fmx,xf:v=>v.toFixed(1)+'m',vl:[[S.sp,'--sp','SP',[]],[S.hi,'--bad','',[1,3]],[S.lo,'--bad','',[1,3]]],dots:[[S.sp,p.fo,'--sp']],lines:[...[0,25,50,75,100].map(u=>({p:[[0,Fm*u/100],[S.H,Fm*u/100]],c:'--water',d:[5,4]})),{p:cu,c:'--mut'}]});
+const ev=S.ev==='none'?'backwash':S.ev,W={tight:'--bad',bal:'--acc',gentle:'--sp'},N={tight:'Tight',bal:'Balanced',gentle:'Gentle'},runs={};
+for(const k in W){const s2=clone(S),tn=tune(S,k);s2.mode='pi';s2.kc=tn.kc;s2.ti=tn.ti;s2.ev=ev;runs[k]={tn,r:sim(s2)}}
+const T=S.T*60,r0=runs.bal.r;chart($('d2'),{x0:0,x1:T,y0:0,y1:S.H,xf:xm,hl:[[S.hi,'--bad'],[S.lo,'--bad']],vl:[[S.te*60,'--mut','event']],lines:[{p:ts(r0,'sp'),c:'--ink',d:[3,3]},...Object.keys(W).map(k=>({p:ts(runs[k].r,'h'),c:W[k]}))]});
+const fmax=Math.max(...Object.values(runs).flatMap(x=>x.r.fo))*1.05;chart($('d3'),{x0:0,x1:T,y0:0,y1:fmax,xf:xm,vl:[[S.te*60,'--mut','event']],lines:Object.keys(W).map(k=>({p:ts(runs[k].r,'fo'),c:W[k]}))});
+const M={};$('dcmp').innerHTML='<table><tr><th>Style</th><th>Kc</th><th>Ti</th><th>Peak level move</th><th>Peak outlet-flow change</th><th>Fastest valve move</th><th>Settles in</th><th></th></tr>'+Object.keys(W).map(k=>{const q=runs[k],r=q.r,sp=r.sp[r.N],te=S.te*60;let dv=0,sw=0,vr=0;for(let i=Math.round(te);i+60<=r.N;i++)vr=Math.max(vr,Math.abs(r.v[i+60]-r.v[i]));for(let i=Math.round(te);i<=r.N;i++){dv=Math.max(dv,Math.abs(r.h[i]-sp))}for(let i=0;i<=r.N;i++)sw=Math.max(sw,Math.abs(r.fo[i]-r.fo[0]));let s=0,ns=Math.abs(r.h[r.N]-sp)>.05;for(let i=r.N;i>=te;i--)if(Math.abs(r.h[i]-sp)>.05){s=i-te;break}M[k]={dv,sw,vr};
+return `<tr><td><b style="color:var(${W[k]})">${N[k]}</b></td><td>${q.tn.kc.toFixed(1)}</td><td>${q.tn.ti.toFixed(0)} s</td><td>${dv.toFixed(2)} m</td><td>${sw.toFixed(0)} L/s</td><td>${vr.toFixed(1)} %/min</td><td>${ns?'not within run':s?fmt(s):'always within 0.05 m'}</td><td><button data-w="${k}">Use in simulator</button></td></tr>`}).join('')+'</table>'+(S.ev==='none'?'<p class="mut">No event is selected, so the extra-inflow event is used for this comparison.</p>':'');
+$('dins').innerHTML=`<b>Reading the table:</b> tight tuning keeps the level within ${M.tight.dv.toFixed(2)} m and the outlet flow within ${M.tight.sw.toFixed(0)} L/s, but the valve moves up to ${M.tight.vr.toFixed(1)} %/min. Gentle tuning lets the level move ${M.gentle.dv.toFixed(2)} m and the outlet flow ${M.gentle.sw.toFixed(0)} L/s, and the valve moves at most ${M.gentle.vr.toFixed(1)} %/min. With a gravity outlet, outlet flow follows the level, so tighter level control also means steadier outlet flow. If your tank's outlet is pumped or throttled and the tank is there to soak up swings from upstream, flip that and tune gently.`;
+$('dcmp').onclick=e=>{const k=e.target.dataset.w;if(k){const tn=tune(S,k);S.mode='pi';S.kc=Math.round(cl(tn.kc,1,300));S.ti=Math.round(cl(tn.ti,20,3000)/10)*10;exI=-1;location.hash='#sim';go(true)}}}
+/* ---------- tests ---------- */
+function tests(){const B=()=>clone(DEF),out=[],add=(n,f)=>{try{const q=f();out.push([n,q[0],q[1]])}catch(e){out.push([n,false,'error: '+e.message])}};
+add('Steady state holds with no event',()=>{const s=B();s.ev='none';s.mode='manual';const r=sim(s),d=Math.max(...r.h.map(x=>Math.abs(x-s.sp)));return[d<1e-9,'largest drift '+d.toExponential(1)+' m']});
+add('Equilibrium: extra inflow settles at h = ((Fout0 + Fextra) / Cv)²',()=>{const s=B();s.mode='manual';s.T=300;const r=sim(s),Cv=cv0(s),e=((Cv*Math.sqrt(s.sp)*1e3+22)/(Cv*1e3))**2;return[Math.abs(r.h[r.N]-e)<.005,`simulated ${r.h[r.N].toFixed(3)} m, formula ${e.toFixed(3)} m`]});
+add('RK4 is fourth order: halving the step cuts error about 16×',()=>{const s=B();s.mode='manual';s.T=20;const ref=sim(s,{dt:.25}),e=d=>{const r=sim(s,{dt:d});return Math.abs(r.h[r.N]-ref.h[ref.N])},a=e(8),b=e(4),c=e(2);return[a/b>10&&a/b<22&&b/c>10&&b/c<22,`error ratios ${(a/b).toFixed(1)} and ${(b/c).toFixed(1)}`]});
+add('Mass balance closes: ∫(Fin − Fout)dt = A·Δh',()=>{const s=B();s.mode='manual';s.T=30;const r=sim(s);let V=0;for(let k=0;k<r.N;k++)V+=(r.fi[k]+r.fi[k+1]-r.fo[k]-r.fo[k+1])/2*r.dt/1e3;const D=s.A*(r.h[r.N]-r.h[0]);return[Math.abs(V-D)/Math.abs(D)<.005,`flows give ${V.toFixed(2)} m³, A·Δh = ${D.toFixed(2)} m³`]});
+add('P-only leaves the offset predicted by the steady-state balance',()=>{const s=B();s.mode='p';s.T=300;const r=sim(s),Cv=cv0(s),v0=100*Cv*Math.sqrt(s.sp)/(s.Fm/1e3),g=h=>s.Fm*cl(v0+s.kc*(s.sp-h),0,100)/100+22-Cv*1e3*Math.sqrt(h);let a=0,b=s.H;for(let i=0;i<60;i++){const m=(a+b)/2;g(m)>0?a=m:b=m}return[Math.abs(r.h[r.N]-a)<.005,`simulated ${r.h[r.N].toFixed(3)} m, bisection ${a.toFixed(3)} m`]});
+add('PI drives the offset to zero',()=>{const s=B();s.T=300;const r=sim(s),e=Math.abs(r.h[r.N]-s.sp);return[e<1e-3,'final error '+e.toExponential(1)+' m']});
+add('Unreachable setpoint is flagged and the valve saturates',()=>{const s=B();s.Fm=100;s.sp=3.2;s.ev='none';s.T=200;const r=sim(s),p=info(s);return[p.uh>100&&r.v[r.N]>99&&r.h[r.N]<s.sp-.05,`needs ${p.uh.toFixed(0)}% (flagged), valve ends ${r.v[r.N].toFixed(0)}%, level ${r.h[r.N].toFixed(2)} m vs SP ${s.sp}`]});
+add('Replay is deterministic',()=>{const s=B(),a=JSON.stringify(sim(s)),b=JSON.stringify(sim(s));return[a===b,(sim(s).N+1)+' samples compared']});
+add('Cv calibration round-trips the measured flow',()=>{const s=B();s.qm=120;s.hm=3;const q=cv0(s)*1e3*Math.sqrt(3);return[Math.abs(q-120)<1e-9,`Cv·√h = ${q.toFixed(3)} L/s, measured 120`]});
+add('Balanced lambda tuning settles without oscillating',()=>{const s=B(),k=tune(s,'bal');s.kc=k.kc;s.ti=k.ti;s.T=300;const r=sim(s),c=cross(r,s.sp,700),e=Math.abs(r.h[r.N]-s.sp);return[c<4&&e<1e-3,`${c} crossings, final error ${e.toExponential(1)} m`]});return out}
+function runTests(){const o=tests();$('tl').innerHTML=o.map(a=>`<li class="${a[1]?'':'f'}"><b>${a[1]?'PASS':'FAIL'}</b> ${a[0]}<small>${a[2]}</small></li>`).join('');$('tsum').textContent=o.filter(a=>a[1]).length+' / '+o.length+' checks passed'}
+/* ---------- UI wiring ---------- */
+const EX=[
+{n:'1 · Manual',s:{mode:'manual',ev:'backwash'},go:'Hit Play. Ten minutes in, an extra 22 L/s starts flowing into the tank.',look:'Nothing reacts. The level climbs to about 3.8 m, past the HIGH alarm.',why:'The valve is stuck at its starting position, so the tank is on its own. The gravity drain helps a little (higher level, faster drain), but it settles at a much higher level.'},
+{n:'2 · P only',s:{mode:'p',ev:'backwash'},go:'Same upset, but now the controller closes the valve as the level rises.',look:'The rise is smaller, but the level parks about 0.3 m above setpoint and stays there.',why:"A P controller only acts when there's an error, so it needs one to hold the valve where it is. That leftover gap is called offset."},
+{n:'3 · PI',s:{mode:'pi',ev:'backwash'},go:'Add integral action.',look:'The level comes back to setpoint even though the extra water keeps coming.',why:'The integral term keeps nudging the valve until the error is gone. That is why almost every level loop uses PI.'},
+{n:'4 · Too aggressive',s:{mode:'pi',ev:'backwash',kc:150,ti:25},go:'Now crank the gain way up and cut Ti.',look:'The level and the valve keep swinging back and forth.',why:'The valve is slow to move, so the controller keeps overshooting what it asked for. Too eager is worse than too lazy.'},
+{n:'5 · Setpoint change',s:{mode:'pi',ev:'spstep'},go:'The operator raises the setpoint by 0.7 m.',look:'The valve opens wide to fill the tank, then eases back as the level gets there.',why:'A fuller tank drains faster, so the valve has to settle at a higher position than before.'}];
+const FA=[
+{id:'stuck',t:'Stuck inlet valve',sym:'The controller output keeps moving but the valve position stays flat. When the extra inflow arrives, the level wanders off and nothing pulls it back.',cause:'A seized stem, lost air supply, a bad positioner, or a failed actuator.',chk:'Put the loop in manual and stroke the valve. Watch it move in the field, and compare the feedback signal with what you commanded.'},
+{id:'blocked',t:'Partly blocked outlet',sym:'Everything looks normal, except the valve now sits lower than it used to at the same level. The loop is quietly working harder.',cause:'Debris or scale in the drain line, or somebody left an isolation valve partly closed.',chk:'Pull up the valve position at normal level from a few months back and compare. If it has crept, walk the outlet line.'},
+{id:'sensor',t:'Level transmitter reads high',sym:'The trend looks great and the level sits right on setpoint. But the real tank is lower than the screen says, and you might only find out when a downstream user complains.',cause:'A plugged impulse line, zero drift, a fouled sensor, or a bad calibration.',chk:'Get a hand dip or read the sight glass and compare. Then pull the calibration records.'},
+{id:'backwash',t:'Extra inflow (backwash return or recycle)',sym:'The level bumps up, the valve closes to compensate, and the level settles back at setpoint with the valve lower than before. This is normal, and a good way to check the loop is healthy.',cause:'A filter backwash returning water, or a recycle line that got opened.',chk:"Time how long recovery takes and compare it with a healthy baseline. If it's much slower, look at the tuning and the valve."}];
+const F=[['A','Tank floor area','m²','Length × width, or π·d²/4.',.5,.1],['H','Tank height (overflow level)','m','Level at which it spills.',.1,.1],['lo','Low alarm','m','',.1,0],['hi','High alarm','m','',.1,.1],['qm','Outlet flow you measured','L/s','From a flowmeter or bucket test.',1,.1],['hm','…at this tank level','m','Level when you measured it. Used to find the drain coefficient.',.1,.05],['Fm','Inlet valve max flow','L/s','Flow with the valve fully open.',5,1],['tv','Valve response lag','s','Time to move most of the way. Typical 10–60 s.',5,1],['T','Run length','min','How long to simulate.',10,5],['te','Event happens at','min','Minutes after the start.',1,0]];
+$('flds').innerHTML=F.map(f=>`<label class="fld">${f[1]} <span>(${f[2]})</span><input type="number" data-k="${f[0]}" step="${f[4]}" min="${f[5]}"><small>${f[3]}</small></label>`).join('');
+const EL={backwash:['Extra inflow','L/s'],stuck:['Extra inflow after valve sticks','L/s'],spstep:['Setpoint raise','m'],blocked:['Outlet blocked by','%'],sensor:['Transmitter error','m']};
+$('ex').innerHTML=EX.map((e,i)=>`<button data-i="${i}">${e.n}</button>`).join('');$('mode').innerHTML=[['manual','Manual'],['p','P only'],['pi','PI']].map(a=>`<button data-m="${a[0]}">${a[1]}</button>`).join('');
+$('faults').innerHTML=FA.map(f=>`<div class="card"><h3>${f.t}</h3><p><b>What you see:</b> ${f.sym}</p><p><b>Likely cause:</b> ${f.cause}</p><p><b>Check first:</b> ${f.chk}</p><button class="p" data-f="${f.id}">Try it in the simulator</button></div>`).join('');
+function go(end){S.sp=cl(S.sp,.1,S.H);R=sim(S);const T=S.T*60;t=end?T:Math.min(t,T);$('scrub').max=T;$('sp').min=Math.max(.1,S.lo);$('sp').max=S.H;sync();draw()}
+function sync(){document.querySelectorAll('#flds input').forEach(i=>{if(document.activeElement!==i)i.value=S[i.dataset.k]});
+$('sp').value=S.sp;$('kc').value=S.kc;$('ti').value=S.ti;$('ev').value=S.ev;$('spv').textContent='('+S.sp.toFixed(2)+' m)';$('kcv').textContent='('+S.kc.toFixed(0)+')';$('tiv').textContent='('+S.ti+' s)';
+const e=EL[S.ev];$('eszw').hidden=!e;if(e){$('eszl').textContent=e[0]+' ('+e[1]+')';if(document.activeElement!==$('esz'))$('esz').value=S.es[S.ev]}
+document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));document.querySelectorAll('#ex button').forEach((b,i)=>b.setAttribute('aria-pressed',i===exI));
+$('exinfo').innerHTML=exI<0?'Pick an exercise, or set your own values on the left.':`<b>Try:</b> ${EX[exI].go}<br><b>Look for:</b> ${EX[exI].look}<br><b>Why:</b> ${EX[exI].why}`;
+const m=[],p=info(S);if(!(S.lo<S.sp&&S.sp<S.hi&&S.hi<=S.H))m.push(['bad',"The setpoint has to sit between the low and high alarms, and the high alarm can't be above the tank height."]);
+if(p.uh>100)m.push(['bad',`Holding ${S.sp.toFixed(2)} m means draining ${p.fo.toFixed(0)} L/s, but the inlet valve can only supply ${S.Fm} L/s. That setpoint is out of reach.`]);
+else if(p.uh<30||p.uh>70)m.push(['warn',`Holding the setpoint takes the valve to ${p.uh.toFixed(0)} %. Valves control best between about 30 and 70 %, and this one has little room to move ${p.uh>70?'up':'down'}.`]);
+else m.push(['ok',`Holding ${S.sp.toFixed(2)} m takes the valve to about ${p.uh.toFixed(0)} % (the outlet drains ${p.fo.toFixed(0)} L/s). That leaves room to move both ways.`]);$('chk').innerHTML=m.map(a=>`<div class="msg ${a[0]}">${a[1]}</div>`).join('')}
+function stop(){playing=false;$('play').textContent='▶ Play'}
+$('ex').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){S=Object.assign(clone(DEF),EX[+i].s);exI=+i;stop();t=0;go()}};
+$('mode').onclick=e=>{if(e.target.dataset.m){exI=-1;S.mode=e.target.dataset.m;go()}};
+$('flds').oninput=e=>{const k=e.target.dataset.k,v=parseFloat(e.target.value);if(!k||!isFinite(v)||v<+e.target.min)return;S[k]=v;exI=-1;stop();go(true)};
+$('rstp').onclick=()=>{const m=S.mode,ev=S.ev,kc=S.kc,ti=S.ti;S=Object.assign(clone(DEF),{mode:m,ev,kc,ti});stop();go(true)};
+[['sp','sp'],['kc','kc'],['ti','ti']].forEach(a=>$(a[0]).oninput=e=>{exI=-1;S[a[1]]=+e.target.value;go()});$('ev').onchange=e=>{exI=-1;S.ev=e.target.value;go()};
+$('esz').oninput=e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>=0){S.es[S.ev]=v;exI=-1;go()}};
+$('scrub').oninput=e=>{t=+e.target.value;draw()};$('rst').onclick=()=>{t=0;draw()};
+$('play').onclick=()=>{playing=!playing;if(playing&&t>=S.T*60)t=0;$('play').textContent=playing?'❚❚ Pause':'▶ Play';last=0;if(playing)requestAnimationFrame(step)};
+function step(ts){if(!playing)return;if(last)t=Math.min(S.T*60,t+(ts-last)/1000*$('spd').value);last=ts;draw();if(t>=S.T*60){stop();return}requestAnimationFrame(step)}
+$('csv').onclick=()=>{let c='time_s,level_m,transmitter_m,setpoint_m,valve_pct,controller_pct,inlet_Ls,outlet_Ls\n';const st=Math.max(1,Math.round(10/R.dt));for(let k=0;k<=R.N;k+=st)c+=[k*R.dt,R.h[k],R.pv[k],R.sp[k],R.v[k],R.u[k],R.fi[k],R.fo[k]].map(x=>+x.toFixed(4)).join(',')+'\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='surge-tank-run.csv';a.click()};
+$('faults').onclick=e=>{const f=e.target.dataset.f;if(f){S.ev=f;if(S.mode==='manual')S.mode='pi';exI=-1;stop();location.hash='#sim';go(true)}};
+$('runT').onclick=runTests;let srcL=false,tsL=false;
+function route(){const ids=['sim','design','fault','uses','theory','source','tests','about'];cur=ids.includes(location.hash.slice(1))?location.hash.slice(1):'sim';
+document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===cur));document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+cur));scrollTo(0,0);setTimeout(draw,0);
+if(cur==='tests'&&!tsL){tsL=true;runTests()}
+if(cur==='source'&&!srcL){srcL=true;fetch(location.href.split('#')[0]).then(r=>r.text()).then(x=>$('src').textContent=x).catch(()=>$('src').textContent='<!doctype html>\n'+document.documentElement.outerHTML)}}
+addEventListener('hashchange',route);addEventListener('resize',draw);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+go(true);route();requestAnimationFrame(frame);
+</script></body></html>
